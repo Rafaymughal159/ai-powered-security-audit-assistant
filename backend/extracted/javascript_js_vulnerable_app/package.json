@@ -1,0 +1,14 @@
+{
+  "name": "vulnerable-js-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "lodash": "4.17.4",
+    "express": "4.16.0",
+    "jquery": "1.12.4"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "http-server -p 8080",
+    "test": "echo Testing with http://test-server.com"
+  }
+}

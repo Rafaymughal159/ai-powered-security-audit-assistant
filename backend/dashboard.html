@@ -1,0 +1,140 @@
+<!-- dashboard.html - Real-time security dashboard -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Security Auditor Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .metric { font-size: 2em; font-weight: bold; color: #2c3e50; }
+        .critical { color: #e74c3c; }
+        .high { color: #e67e22; }
+        .medium { color: #f39c12; }
+        .low { color: #27ae60; }
+        .scan-button { background: #3498db; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        .scan-button:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+    <h1>🛡️ AI Security Auditor Dashboard</h1>
+    
+    <div class="dashboard">
+        <div class="card">
+            <h3>System Status</h3>
+            <div id="system-status">Loading...</div>
+        </div>
+        
+        <div class="card">
+            <h3>Quick Scan</h3>
+            <input type="file" id="file-input" accept=".zip" />
+            <button class="scan-button" onclick="uploadFile()">Scan Project</button>
+        </div>
+        
+        <div class="card">
+            <h3>GitHub Repository</h3>
+            <input type="text" id="github-url" placeholder="https://github.com/user/repo" />
+            <button class="scan-button" onclick="scanGitHub()">Scan Repository</button>
+        </div>
+        
+        <div class="card">
+            <h3>Vulnerability Statistics</h3>
+            <div id="vuln-stats">No scans yet</div>
+        </div>
+        
+        <div class="card critical">
+            <h3>Critical Issues</h3>
+            <div class="metric" id="critical-count">0</div>
+        </div>
+        
+        <div class="card high">
+            <h3>High Issues</h3>
+            <div class="metric" id="high-count">0</div>
+        </div>
+        
+        <div class="card medium">
+            <h3>Medium Issues</h3>
+            <div class="metric" id="medium-count">0</div>
+        </div>
+    </div>
+
+    <script>
+        // Real-time dashboard functionality
+        async function checkSystemStatus() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/status');
+                const data = await response.json();
+                document.getElementById('system-status').innerHTML = `
+                    <p>AI Status: ${data.ai_status.status}</p>
+                    <p>Supported Languages: ${data.features.join(', ')}</p>
+                    <p>Version: ${data.version}</p>
+                `;
+            } catch (error) {
+                document.getElementById('system-status').innerHTML = '<p style="color: red;">System offline</p>';
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            if (!file) return alert('Please select a file');
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/scan-js', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                updateVulnerabilityDisplay(result);
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            }
+        }
+
+        async function scanGitHub() {
+            const url = document.getElementById('github-url').value;
+            if (!url) return alert('Please enter a GitHub URL');
+            
+            const formData = new FormData();
+            formData.append('repo_url', url);
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/scan-github', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                updateVulnerabilityDisplay(result);
+            } catch (error) {
+                alert('GitHub scan failed: ' + error.message);
+            }
+        }
+
+        function updateVulnerabilityDisplay(result) {
+            const severities = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+            result.findings.forEach(finding => {
+                severities[finding.severity] = (severities[finding.severity] || 0) + 1;
+            });
+            
+            document.getElementById('critical-count').textContent = severities.CRITICAL || 0;
+            document.getElementById('high-count').textContent = severities.HIGH || 0;
+            document.getElementById('medium-count').textContent = severities.MEDIUM || 0;
+            
+            document.getElementById('vuln-stats').innerHTML = `
+                <p>Total: ${result.vulnerabilities_count} vulnerabilities</p>
+                <p>Project: ${result.project_type || 'unknown'}</p>
+                <p>AI Analysis: ${result.ai_analysis ? 'Available' : 'Not available'}</p>
+            `;
+        }
+
+        // Check system status every 30 seconds
+        checkSystemStatus();
+        setInterval(checkSystemStatus, 30000);
+    </script>
+</body>
+</html>
