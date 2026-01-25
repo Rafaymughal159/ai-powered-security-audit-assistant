@@ -1,0 +1,1 @@
+Hardcoded secrets - Use environment variables

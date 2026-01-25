@@ -2,7 +2,7 @@
 import requests
 import json
 
-OLLAMA_API = "http://127.0.0.1:11434/api/generate"
+OLLAMA_API = "http://host.docker.internal:11434/api/generate"
 OLLAMA_MODEL = "tinyllama:1.1b"
 
 SECURITY_ANALYST_PROMPT = """Analyze these security findings in 3 sentences:

@@ -1,0 +1,8 @@
+
+# VULNERABILITY: Hardcoded secrets
+API_KEY = "sk-1234567890abcdef"
+DATABASE_PASSWORD = "super_secret_password_123"
+JWT_SECRET = "my-jwt-secret-key"
+AWS_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
+AWS_SECRET_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+EMAIL_PASSWORD = "my-email-password-123"

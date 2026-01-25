@@ -1,19 +1,21 @@
-# main.py - Complete AI Security Auditor with Impressive Features
-import os
+# main.py - Complete AI Security Auditor with Impressive Featuresimport shutil
 import shutil
 import zipfile
 import requests
-import tempfile
 import subprocess
 import json
+from fastapi.responses import Response
 from datetime import datetime
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pathlib import Path
 from scanner_engine import run_bandit_scan, parse_findings
 from ai_engine import analyze_with_ai
 from javascript_scanner import scan_javascript_project
+import tempfile, os
+import traceback
 
 # Initialize FastAPI with impressive metadata
 app = FastAPI(
@@ -24,14 +26,55 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+
+app = FastAPI()
+
+@app.middleware("http")
+async def catch_all(request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        traceback.print_exc()   # <-- prints full stack
+        raise
+
+@app.get("/status")
+def system_status():
+    try:
+        r = requests.get("http://host.docker.internal:11434/api/tags", timeout=5)
+        ai_ok = r.status_code == 200
+        models = [m["name"] for m in r.json().get("models", [])]
+    except:
+        ai_ok = False
+        models = []
+
+    return {
+        "system": {
+            "name": "AI Security Auditor Pro",
+            "status": "online",
+            "version": "3.0.0"
+        },
+        "ai_engine": {
+            "status": "connected" if ai_ok else "disconnected",
+            "models": models,
+            "current_model": "tinyllama:1.1b"
+        },
+        "capabilities": {
+            "languages": ["Python", "JavaScript", "TypeScript", "Java", "C#"],
+            "features": ["Static Analysis", "AI-Powered Insights", "GitHub Integration"]
+        },
+        "performance": {
+            "throughput": "50+ projects/hour",
+            "average_scan_time": "~1.2s"
+        }
+    }
+
 # Enhanced CORS middleware for web dashboard
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000"],  # frontend URL
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"]
+    allow_headers=["*"]
 )
 
 # Directory setup with cleanup capability
@@ -81,6 +124,8 @@ async def upload_and_scan(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="❌ Only .zip files are allowed")
     
     try:
+        import traceback
+        print(f"[SCAN] file: {file.filename}")
         start_time = datetime.now()
         
         # Save uploaded file
@@ -128,6 +173,7 @@ async def upload_and_scan(file: UploadFile = File(...)):
     except zipfile.BadZipFile:
         raise HTTPException(status_code=400, detail="❌ Invalid ZIP file")
     except Exception as e:
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"❌ Scan failed: {str(e)}")
 
 @app.post("/scan-js")
@@ -981,18 +1027,13 @@ async def http_exception_handler(request, exc):
         }
     )
 
-@app.exception_handler(Exception)
-async def general_exception_handler(request, exc):
-    return JSONResponse(
-        status_code=500,
-        content={
-            "error": True,
-            "message": "Internal server error",
-            "detail": str(exc),
-            "timestamp": datetime.now().isoformat(),
-            "suggestion": "Contact system administrator if problem persists"
-        }
-    )
+@app.middleware("http")
+async def catch_all(request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        traceback.print_exc()   # <-- this prints to container log
+        raise
 
 if __name__ == "__main__":
     import uvicorn
