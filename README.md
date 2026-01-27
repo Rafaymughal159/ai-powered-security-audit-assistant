@@ -11,7 +11,7 @@ Advanced, AI-powered multi-language security scanner running entirely in Docker.
 
 ## Quick Start
 ```bash
-git clone https://github.com/YOUR_NAME/ai-security-audit.git
+git clone https://github.com/Rafaymughal159/ai-powered-security-audit-assistant.git
 cd ai-security-audit
 docker-compose up --build
 
